@@ -1,11 +1,13 @@
 #!/usr/bin/env bash
-# SessionStart: say when to record notes, fetch origin's notes (merging them
-# only if origin is trusted, else asking the user), sync file notes across new
-# commits, and inject the learnings and architecture notes with a drift check.
+# SessionStart: warn the user if jq is missing; say when to record notes, fetch
+# origin's notes (merging them only if origin is trusted, else asking the
+# user), sync file notes across new commits, and inject the learnings and
+# architecture notes with a drift check.
 . "$(dirname "$0")/lib.sh"
 
 hook_input
 in_repo
+require_jq
 
 session=$(field .session_id)
 # Session start time, for stop.sh's "nothing recorded" nudge; kept on resume.
