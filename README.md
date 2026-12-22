@@ -63,6 +63,26 @@ To read and share notes from a terminal without Claude, add these to `~/.gitconf
 
 There is no merge alias. If a push is rejected, run `/git-notes-memory:notes-sync --push`. `git notes merge` doesn't follow the plugin's merge rules, and its `cat_sort_uniq` strategy reorders the lines of multi-line learnings entries.
 
+## Viewer
+
+`git-notes-viewer/` is a small Go web server that shows a repo's notes in the browser. It only reads: it has no way to add, edit or delete a note. It needs Go 1.22 or later to build, and nothing beyond the standard library.
+
+```sh
+(cd git-notes-viewer && go install .)
+```
+
+Then, from anywhere inside a repo (with `$(go env GOPATH)/bin` on your `PATH`):
+
+```sh
+git notes-viewer                         # http://127.0.0.1:7474
+git notes-viewer -addr 127.0.0.1:8080    # another port
+```
+
+- The page shows the architecture note, each learning, and the file notes by path, with a text and status filter. Reload it to see new notes.
+- A file is **stale** when only older versions of it have a note. Notes on older versions are listed once per distinct text.
+- If origin's notes have been fetched, a Local/Origin switch shows them too, merged or not.
+- There is no login, so anyone who can reach the address can read the notes. The default address is reachable only from your machine.
+
 ## Layout
 
 ```
@@ -75,6 +95,7 @@ plugin/                     the plugin (source of truth)
   hooks/hooks.json          SessionStart, PreToolUse, PostToolUse, Stop
   scripts/                  lib.sh plus one script per hook/command
 .claude-plugin/marketplace.json   local test marketplace "git-notes-local" (source ./plugin)
+git-notes-viewer/           read-only web viewer (Go); test with `go test ./...`
 tests/run.sh                automated scratch-repo tests
 TESTING.md                  manual test guide
 ```

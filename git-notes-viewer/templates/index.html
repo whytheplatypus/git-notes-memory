@@ -1,0 +1,124 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+	<meta charset="utf-8">
+	<meta name="viewport" content="width=device-width, initial-scale=1">
+	<title>{{.Name}} notes</title>
+	<link rel="stylesheet" href="/static/style.css">
+	<script src="/static/app.js" defer></script>
+</head>
+<body>
+<aside>
+	<h1>{{.Name}}</h1>
+	{{- if or .HasStaged .Staged}}
+	<nav class="sources" aria-label="Source">
+		<a href="/"{{if not .Staged}} aria-current="page"{{end}}>Local</a>
+		<a href="/?source=origin"{{if .Staged}} aria-current="page"{{end}}>Origin</a>
+	</nav>
+	{{- end}}
+	<nav class="contents" aria-label="Contents">
+		<a href="#architecture">Architecture</a>
+		<a href="#learnings">Learnings <span class="count">{{len .Learnings}}</span></a>
+		<a href="#files">Files <span class="count">{{len .Files}}</span></a>
+		<ul>
+			{{- range .Files}}
+			<li><a href="#file:{{.Path}}" data-status="{{.Status}}">{{template "path" .}}</a></li>
+			{{- end}}
+		</ul>
+	</nav>
+</aside>
+
+<main>
+	<form id="filter" role="search" hidden>
+		<input type="search" name="text" placeholder="Filter notes" aria-label="Filter notes">
+		<select name="status" aria-label="Status">
+			<option value="">Any status</option>
+			<option value="current">Current</option>
+			<option value="needs-review">Needs review</option>
+			<option value="stale">Stale</option>
+		</select>
+	</form>
+	{{- if .Staged}}
+	<p class="notice">These are origin's notes as last fetched. They may not be merged into this clone.</p>
+	{{- end}}
+
+	<section id="architecture">
+		<h2>Architecture</h2>
+		{{- with .Architecture}}
+		<article data-status="{{.Status}}">
+			{{- template "note" .}}
+		</article>
+		{{- else}}
+		<p class="empty">No architecture note.</p>
+		{{- end}}
+	</section>
+
+	<section id="learnings">
+		<h2>Learnings</h2>
+		{{- range .Learnings}}
+		<article data-status="current">
+			{{- template "entry" .}}
+		</article>
+		{{- else}}
+		<p class="empty">No learnings.</p>
+		{{- end}}
+	</section>
+
+	<section id="files">
+		<h2>Files</h2>
+		{{- range .Files}}
+		<article id="file:{{.Path}}" data-status="{{.Status}}">
+			<h3>{{template "path" .}}</h3>
+			{{- if and .Path (not .InTree)}}
+			<p class="hint">This file is no longer in the working tree.</p>
+			{{- end}}
+			{{- if .Current}}
+			{{- template "note" .Current}}
+			{{- with .Older}}
+			<details>
+				<summary>Notes on older versions ({{len .}})</summary>
+				{{- range .}}{{template "note" .}}{{end}}
+			</details>
+			{{- end}}
+			{{- else}}
+			{{- if .InTree}}
+			<p class="hint">The current version has no note. These were written for older versions.</p>
+			{{- end}}
+			{{- range .Older}}{{template "note" .}}{{end}}
+			{{- end}}
+		</article>
+		{{- else}}
+		<p class="empty">No file notes.</p>
+		{{- end}}
+	</section>
+</main>
+</body>
+</html>
+
+{{define "path"}}{{or .Path "Unknown file"}}{{end}}
+
+{{define "note"}}
+<div class="note">
+	{{- template "entry" .Entry}}
+	<footer>
+		<span class="status" data-status="{{.Status}}">{{.Status}}</span>
+		{{- with .VerifiedAt}}
+		<span>verified at <code title="{{.}}">{{short .}}</code></span>
+		{{- end}}
+		{{- with .MigratedFrom}}
+		<span>migrated from <code title="{{.}}">{{short .}}</code></span>
+		{{- end}}
+	</footer>
+</div>
+{{end}}
+
+{{define "entry"}}
+{{- if or .Category .Context}}
+<p class="labels">
+	{{- with .Category}}<strong>{{.}}</strong>{{end}}
+	{{- with .Confidence}} <span>{{.}}</span>{{end}}
+	{{- with .Context}} <code>{{.}}</code>{{end -}}
+</p>
+{{- end}}
+<div class="text">{{prose .Text}}</div>
+{{- end}}
