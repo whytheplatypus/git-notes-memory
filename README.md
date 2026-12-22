@@ -110,7 +110,7 @@ The repo root is the marketplace, and its entry points straight at `plugin/`, so
 
 ## Requirements
 
-`bash`, `git` 2.30 or later (for `git config --fixed-value`), `jq`. Every script exits 0 silently outside a git repo.
+`bash`, `git` 2.30 or later (for `git config --fixed-value`), `jq`. If `jq` is missing, session start shows you a warning, because no hook can reach Claude without it. Every script exits 0 silently outside a git repo.
 
 ## Design notes
 

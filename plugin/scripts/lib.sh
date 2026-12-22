@@ -19,6 +19,14 @@ in_repo() {
 	git rev-parse -q --verify HEAD >/dev/null 2>&1 || exit 0
 }
 
+# require_jq: without jq no hook can reach Claude, so tell the user and exit 0.
+# The JSON is fixed text because building it would need jq.
+require_jq() {
+	command -v jq >/dev/null && return
+	echo '{"systemMessage": "git-notes-memory: jq is not installed, so notes cannot be shown to Claude. Install jq and start a new session."}'
+	exit 0
+}
+
 # hook_input: read hook JSON from stdin into $INPUT and cd to its cwd.
 hook_input() {
 	INPUT=$(cat)

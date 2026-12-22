@@ -328,6 +328,18 @@ check T20-report "init report wrong: [$out]" eval '
 out=$(start | ctx)
 check T20-quiet "init suggested in a repo with notes: [$out]" eval '! contains "$out" "/git-notes-memory:init"'
 
+# T21 without jq: session start warns in a repo, and stays silent outside one
+nojq=$WORK/nojq
+mkdir "$nojq"
+for c in bash cat dirname git; do ln -s "$(command -v "$c")" "$nojq/$c"; done
+new_repo
+out=$(PATH=$nojq "$S/session-start.sh" <<<'{}')
+check T21 "no warning about jq: [$out]" \
+	contains "$(jq -r .systemMessage <<<"$out")" "jq is not installed"
+cd "$(mktemp -d "$WORK/norepo.XXXX")"
+out=$(PATH=$nojq "$S/session-start.sh" <<<'{}' 2>&1)
+check T21-norepo "expected no output: [$out]" test -z "$out"
+
 echo
 if [ "$fails" -eq 0 ]; then echo "ALL PASS"; else echo "$fails FAILED"; fi
 exit "$((fails > 0))"
