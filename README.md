@@ -40,6 +40,29 @@ Notes without a header are treated as `status: current`.
 /git-notes-memory:init                          seed a repo: draft an architecture note, import learnings
 ```
 
+### Git aliases
+
+To read and share notes from a terminal without Claude, add these to `~/.gitconfig` or `.git/config`. Keep the values in double quotes, because git otherwise treats `;` and `#` as the start of a comment.
+
+```ini
+[alias]
+	notes-root  = "!git rev-list --max-parents=0 HEAD | tail -n 1"
+	arch        = "!git notes --ref=architecture show $(git notes-root)"
+	learnings   = "!git notes --ref=learnings show $(git notes-root)"
+	fnote       = "!f() { cd \"${GIT_PREFIX:-.}\" && git notes --ref=file-notes show \"$(git hash-object \"$1\")\"; }; f"
+	fnotes      = "!n=$(git notes --ref=file-notes list | cut -d' ' -f2); [ -n \"$n\" ] && git ls-tree -r HEAD | grep -F \"$n\" | cut -f2"
+	notes-fetch = "!git fetch origin '+refs/notes/*:refs/notes/origin/*'"
+	notes-push  = "!git push origin $(git for-each-ref --format='%(refname)' refs/notes/architecture refs/notes/file-notes refs/notes/learnings)"
+```
+
+- `git arch`, `git learnings`: show the note on the root commit.
+- `git fnote <path>`: show the note on the file's working-tree contents. For a hand-edited file whose note hasn't been migrated yet, use `git notes --ref=file-notes show HEAD:./<path>`.
+- `git fnotes`: list the paths in HEAD that have a note. Notes on older versions of files are not listed. `git notes --ref=file-notes list` shows every note as a `<note> <blob>` pair.
+- `git notes-fetch`: put origin's notes in `refs/notes/origin/*`, as session start does. Fetching straight into `refs/notes/*` would overwrite local notes and skip the trust check.
+- `git notes-push`: push the three shared refs, skipping any that don't exist yet. `meta` stays local.
+
+There is no merge alias. If a push is rejected, run `/git-notes-memory:notes-sync --push`. `git notes merge` doesn't follow the plugin's merge rules, and its `cat_sort_uniq` strategy reorders the lines of multi-line learnings entries.
+
 ## Layout
 
 ```
